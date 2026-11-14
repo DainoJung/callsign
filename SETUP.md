@@ -51,7 +51,9 @@ out again.
 ## 2. Apple Developer: the push key (by hand, once)
 
 1. developer.apple.com → Certificates, IDs & Profiles → **Keys** → **+** → name it "Callsign APNs", tick **Apple Push
-   Notifications service (APNs)**, Continue, Register.
+   Notifications service (APNs)**, and under **Configure** set the environment to **Sandbox & Production** (an app run
+   from Xcode gets its pushes through Sandbox; a Production-only key fails with `BadEnvironmentKeyInToken`). Keep it
+   team scoped. Continue, Register.
 2. **Download** the `.p8` file (Apple lets you download it only once) and move it to `~/.callsign/`.
 3. Note the **Key ID** (on that page) and your **Team ID** (Account → Membership details). Put both, the key path and
    your bundle id into `~/.callsign/config.json` as above.

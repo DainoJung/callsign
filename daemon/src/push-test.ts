@@ -20,6 +20,16 @@ if (!devices.length) {
   console.error("No iPhone registered yet. Open the Callsign app once with the daemon running.");
   process.exit(1);
 }
+/** What to do about the APNs refusals a first setup runs into. */
+const HINTS: Record<string, string> = {
+  BadEnvironmentKeyInToken:
+    "The push key is limited to the other APNs environment. Apps run from Xcode need Sandbox: make a key with " +
+    "\"Sandbox & Production\" (SETUP.md §2) and point keyId/keyPath at it.",
+  BadDeviceToken: 'The device token belongs to the other environment. Apps run from Xcode need "env": "sandbox".',
+  InvalidProviderToken: "Apple doesn't accept the key: check keyId, teamId and the .p8 file in config.json.",
+  DeviceTokenNotForTopic: "bundleId in config.json doesn't match the app's bundle id.",
+  TopicDisallowed: "bundleId in config.json doesn't match the app's bundle id.",
+};
 const ko = process.argv.includes("--ko");
 const pusher = new ApnsPusher(config.apns);
 for (const token of devices) {
@@ -32,5 +42,6 @@ for (const token of devices) {
     data: { eventId: 0, sessionId: "callsign-push-test", kind: "question", task: ko ? "커피 릴스 렌더" : "Coffee reel render" },
   });
   console.log(token.slice(0, 8) + "…", r.ok ? "sent" : `failed ${r.status} ${r.reason ?? ""}`);
+  if (!r.ok && r.reason && HINTS[r.reason]) console.log("  " + HINTS[r.reason]);
 }
 process.exit(0);
