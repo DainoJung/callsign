@@ -10,6 +10,9 @@ import type { Language } from "./config";
 
 export const REPLY_PREFIX = "The user replied by voice:";
 
+/** The made-up task `bun run push:test` speaks as. */
+export const PUSH_TEST_SESSION = "callsign-push-test";
+
 /** What wakes the session: the spoken reply, and a reminder that the answer will be heard too. */
 export function replyText(text: string, lang: Language): string {
   const how = lang === "ko" ? "Korean" : "English";
@@ -311,6 +314,12 @@ export class Callsign {
   private async onReply(req: Request): Promise<Response> {
     const { sessionId, text } = (await req.json()) as { sessionId?: string; text?: string };
     const store = this.d.store;
+    console.log(`[callsign] reply for ${sessionId ?? "?"}: ${text ?? ""}`);
+    // `bun run push:test` speaks as a task no session stands behind: its reply only goes in the inbox (Phase 0, V2).
+    if (sessionId === PUSH_TEST_SESSION && text?.trim()) {
+      store.addEvent({ sessionId: null, kind: "notice", title: "Push test", body: `↩︎ ${text.trim()}` });
+      return json({ status: "delivered" });
+    }
     const session = sessionId ? store.getSession(sessionId) : null;
     if (!session) return json({ error: "unknown task" }, 404);
     if (!text?.trim()) return json({ error: "empty reply" }, 400);

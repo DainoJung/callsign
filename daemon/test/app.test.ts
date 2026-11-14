@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isTailnet } from "../src/app";
+import { isTailnet, PUSH_TEST_SESSION } from "../src/app";
 import { makeApp, TOKEN } from "./helpers";
 
 const stop = (session: string, message: string, cwd = "/Users/dain/Desktop/omni") => ({
@@ -133,6 +133,13 @@ describe("spoken replies", () => {
     const w = await wait("s1");
     expect((await w.text()).startsWith("The user replied by voice: yes\n")).toBe(true);
     expect(await (await replying).json()).toEqual({ status: "delivered" });
+  });
+
+  test("a reply to the push test goes in the inbox, with no session behind it", async () => {
+    const { api, store } = makeApp();
+    const r = await api("POST", "/v1/reply", { sessionId: PUSH_TEST_SESSION, text: "yes upload it" });
+    expect(await r.json()).toEqual({ status: "delivered" });
+    expect(store.eventsSince(0).at(-1)?.body).toBe("↩︎ yes upload it");
   });
 
   test("with nobody listening the reply is queued, then Dain hears it didn't get through", async () => {
