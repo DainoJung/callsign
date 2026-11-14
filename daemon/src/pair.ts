@@ -1,6 +1,7 @@
 /**
  * Copies the setup link for the iPhone app to the clipboard (Universal Clipboard carries it to the phone):
- *   callsign://setup?url=http://<this Mac's Tailscale name>:<port>&secret=<device secret>
+ *   callsign://setup?host=<this Mac's Tailscale name>&port=<port>&secret=<device secret>
+ * No http:// URL inside it: iOS pulled the nested URL out of the old ?url= form and pasted only that.
  * The secret isn't printed.
  */
 import { loadConfig } from "./config";
@@ -22,7 +23,7 @@ async function tailnetHost(): Promise<string> {
 const config = loadConfig();
 const host = await tailnetHost();
 const url = `http://${host}:${config.port}`;
-const link = `callsign://setup?url=${encodeURIComponent(url)}&secret=${encodeURIComponent(config.deviceSecret)}`;
+const link = `callsign://setup?host=${encodeURIComponent(host)}&port=${config.port}&secret=${encodeURIComponent(config.deviceSecret)}`;
 const pb = Bun.spawn(["pbcopy"], { stdin: new TextEncoder().encode(link) });
 await pb.exited;
 console.log(`Setup link copied (daemon at ${url}). On the iPhone, open Callsign and tap Paste.`);

@@ -35,7 +35,7 @@ struct SetupView: View {
             PasteButton(payloadType: String.self) { texts in
                 let text = texts.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 Task { @MainActor in
-                    failed = !(URL(string: text).map { Pairing.apply(setupLink: $0) } ?? false)
+                    failed = !Pairing.apply(pastedText: text)
                     pastedPreview = text.isEmpty ? "(nothing)" : String(text.prefix(40)) + (text.count > 40 ? "…" : "")
                     if !failed { await model.connect() }
                 }

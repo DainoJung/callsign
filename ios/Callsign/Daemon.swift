@@ -17,17 +17,33 @@ enum Pairing {
 
     static var isPaired: Bool { daemonURL != nil && secret != nil }
 
-    /// callsign://setup?url=http://mac-mini.tailnet.ts.net:7717&secret=…
+    /// callsign://setup?host=mac-mini.tailnet.ts.net&port=7717&secret=…
+    /// (The older callsign://setup?url=http://…&secret=… form still works.)
     @discardableResult
     static func apply(setupLink: URL) -> Bool {
         guard setupLink.scheme == "callsign", setupLink.host == "setup",
               let items = URLComponents(url: setupLink, resolvingAgainstBaseURL: false)?.queryItems,
-              let url = items.first(where: { $0.name == "url" })?.value.flatMap(URL.init(string:)),
               let secret = items.first(where: { $0.name == "secret" })?.value, !secret.isEmpty
         else { return false }
+        func value(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
+        let url: URL?
+        if let host = value("host"), !host.isEmpty {
+            url = URL(string: "http://\(host):\(value("port") ?? "7717")")
+        } else {
+            url = value("url").flatMap(URL.init(string:))
+        }
+        guard let url else { return false }
         daemonURL = url
         self.secret = secret
         return true
+    }
+
+    /// Finds a setup link anywhere in pasted text (it may come with other text around it).
+    @discardableResult
+    static func apply(pastedText text: String) -> Bool {
+        guard let start = text.range(of: "callsign://") else { return false }
+        let link = text[start.lowerBound...].prefix { !$0.isWhitespace && $0 != "\"" && $0 != ">" }
+        return URL(string: String(link)).map { apply(setupLink: $0) } ?? false
     }
 }
 
