@@ -31,7 +31,12 @@ without taking the phone out of your pocket.
 - Paired: the iPhone app is connected to the Mac mini's daemon (2026-11-14, by the QR code `bun run pair` shows).
 - iPhone settings (SETUP.md §4): done except the Action Button; the leave/arrive automations need to be automations,
   not a plain shortcut.
-- Next: the Phase 0 checks (§5): V1 with the phone locked and AirPods in (is it read aloud?), then V2. Still unchecked: a reply waking a session inside an Orca
+- V1 passed (2026-11-14): a push arrives as a message from the task (orange radio-waves avatar) and the AirPods read
+  it aloud with the screen off. It took three fixes: the message needs the listener as its recipient or iOS won't
+  donate it; no apns-collapse-id (a collapsed push replaces the last one silently); and the screen must be off.
+- Next: V2 (say "Reply, yes upload it" right after an announcement), then V3–V6.
+- Debugging the phone side: `brew install libimobiledevice`, plug the iPhone into the MacBook, `idevicesyslog` while
+  sending `bun run push:test`; look for "Successfully donated interaction" and "should alert". Still unchecked: a reply waking a session inside an Orca
   chat (V5).
 
 To rebuild the app later: on the MacBook, in `ios/`, `xcodegen && open Callsign.xcodeproj` and Run (`Local.xcconfig`
