@@ -22,15 +22,16 @@ without taking the phone out of your pocket.
 
 - Done: the daemon runs on the Mac mini (launchd) and Claude Code's hooks are installed. A real session's turn is
   recorded, and a reply sent to it wakes it (checked in a terminal session).
-- APNs: key `H657BTGXX9` (team `J877X8VU39`) is in `~/.callsign/` on the Mac mini and set in
-  `~/.callsign/config.json`; the daemon loads it. Bundle id `dev.dain.callsign`. Not yet checked against Apple: the
-  first real push (V1) will tell.
+- APNs: key `X4MNG4LP4S` (Sandbox, topic specific to `dev.dain.callsign`, team `J877X8VU39`) is in `~/.callsign/` on
+  the Mac mini and set in `~/.callsign/config.json`. Apple accepts it: `bun run push:test` reached the iPhone
+  (2026-11-14). The first key, `H657BTGXX9`, was Production only and is gone.
 - iPhone app: built on the MacBook and installed on the iPhone (2026-11-14). The App ID has Push, Siri, Communication
   Notifications and Time Sensitive. The notification extension carries no entitlements of its own: Apple gives
   Communication Notifications only to the app.
 - Paired: the iPhone app is connected to the Mac mini's daemon (2026-11-14, by the QR code `bun run pair` shows).
-- Next: the iPhone settings (SETUP.md §4), then the Phase 0 checks (§5) on the Mac mini, starting with V1
-  (`bun run push:test`) and V2. Still unchecked: a reply waking a session inside an Orca
+- iPhone settings (SETUP.md §4): done except the Action Button; the leave/arrive automations need to be automations,
+  not a plain shortcut.
+- Next: the Phase 0 checks (§5): V1 with the phone locked and AirPods in (is it read aloud?), then V2. Still unchecked: a reply waking a session inside an Orca
   chat (V5).
 
 To rebuild the app later: on the MacBook, in `ios/`, `xcodegen && open Callsign.xcodeproj` and Run (`Local.xcconfig`
