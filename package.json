@@ -1,0 +1,20 @@
+{
+  "name": "callsign",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun daemon/src/main.ts",
+    "test": "bun test daemon/test",
+    "typecheck": "tsc --noEmit -p daemon",
+    "hooks:install": "bun daemon/src/install-hooks.ts",
+    "hooks:uninstall": "bun daemon/src/install-hooks.ts --uninstall",
+    "push:test": "bun daemon/src/push-test.ts",
+    "pair": "bun daemon/src/pair.ts",
+    "service:install": "bun daemon/src/service.ts",
+    "service:uninstall": "bun daemon/src/service.ts --uninstall"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.0"
+  }
+}

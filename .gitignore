@@ -1,0 +1,6 @@
+node_modules/
+*.p8
+.DS_Store
+ios/build/
+ios/*.xcodeproj/
+ios/Local.xcconfig

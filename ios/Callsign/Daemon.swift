@@ -1,0 +1,147 @@
+import Foundation
+import Security
+
+/// Where the Mac mini's daemon is, and the secret it expects. Set once from the setup link (`bun run pair` on the Mac).
+enum Pairing {
+    private static let urlKey = "daemonURL"
+
+    static var daemonURL: URL? {
+        get { UserDefaults.standard.string(forKey: urlKey).flatMap(URL.init(string:)) }
+        set { UserDefaults.standard.set(newValue?.absoluteString, forKey: urlKey) }
+    }
+
+    static var secret: String? {
+        get { Keychain.read("deviceSecret") }
+        set { Keychain.write("deviceSecret", newValue) }
+    }
+
+    static var isPaired: Bool { daemonURL != nil && secret != nil }
+
+    /// callsign://setup?url=http://mac-mini.tailnet.ts.net:7717&secret=…
+    @discardableResult
+    static func apply(setupLink: URL) -> Bool {
+        guard setupLink.scheme == "callsign", setupLink.host == "setup",
+              let items = URLComponents(url: setupLink, resolvingAgainstBaseURL: false)?.queryItems,
+              let url = items.first(where: { $0.name == "url" })?.value.flatMap(URL.init(string:)),
+              let secret = items.first(where: { $0.name == "secret" })?.value, !secret.isEmpty
+        else { return false }
+        daemonURL = url
+        self.secret = secret
+        return true
+    }
+}
+
+enum Keychain {
+    static func read(_ key: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: key,
+            kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var out: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func write(_ key: String, _ value: String?) {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: key]
+        SecItemDelete(base as CFDictionary)
+        guard let value else { return }
+        var add = base
+        add[kSecValueData as String] = Data(value.utf8)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(add as CFDictionary, nil)
+    }
+}
+
+struct InboxEvent: Codable, Identifiable, Sendable {
+    let id: Int
+    let sessionId: String?
+    let kind: String
+    let title: String
+    let body: String
+    let createdAt: Double
+}
+
+struct TaskSession: Codable, Identifiable, Sendable {
+    let id: String
+    let task: String
+    let project: String?
+    let state: String
+    let lastVoice: String?
+    let updatedAt: Double
+    let listening: Bool
+}
+
+enum DaemonError: LocalizedError {
+    case notPaired, unreachable, http(Int, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .notPaired: "Callsign isn't connected to your Mac yet. Open the app and paste the setup link."
+        case .unreachable: "The Mac mini didn't answer. Check that it's on and Tailscale is connected."
+        case let .http(code, message): message.isEmpty ? "The Mac mini answered with an error (\(code))." : message
+        }
+    }
+}
+
+/// Talks to the daemon over the tailnet.
+struct Daemon: Sendable {
+    static let shared = Daemon()
+
+    private func call(_ method: String, _ path: String, body: [String: Any]? = nil, timeout: TimeInterval = 15) async throws -> [String: Any] {
+        guard let base = Pairing.daemonURL, let secret = Pairing.secret else { throw DaemonError.notPaired }
+        var req = URLRequest(url: base.appending(path: path), timeoutInterval: timeout)
+        req.httpMethod = method
+        req.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
+        if let body {
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let data: Data, response: URLResponse
+        do { (data, response) = try await URLSession.shared.data(for: req) } catch { throw DaemonError.unreachable }
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        // Some answers that aren't 2xx still carry something to say (no project, launch failed).
+        if !(200..<300).contains(code), json["speech"] == nil {
+            throw DaemonError.http(code, json["error"] as? String ?? "")
+        }
+        return json
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, _ value: Any?) throws -> T {
+        try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: value ?? []))
+    }
+
+    func registerDevice(token: String) async throws {
+        _ = try await call("POST", "v1/devices", body: ["token": token])
+    }
+
+    func health() async throws -> (away: Bool, language: String) {
+        let j = try await call("GET", "v1/health")
+        return (j["away"] as? Bool ?? false, j["language"] as? String ?? "en")
+    }
+
+    func setAway(_ away: Bool) async throws -> Bool {
+        try await call("PUT", "v1/away", body: ["away": away])["away"] as? Bool ?? away
+    }
+
+    func events() async throws -> [InboxEvent] {
+        try decode([InboxEvent].self, try await call("GET", "v1/events?since=0&limit=100")["events"])
+    }
+
+    func sessions() async throws -> [TaskSession] {
+        try decode([TaskSession].self, try await call("GET", "v1/sessions")["sessions"])
+    }
+
+    /// Returns "delivered" or "queued".
+    func reply(sessionId: String, text: String) async throws -> String {
+        try await call("POST", "v1/reply", body: ["sessionId": sessionId, "text": text], timeout: 30)["status"] as? String ?? "queued"
+    }
+
+    /// Returns what Siri should say.
+    func instruct(text: String, project: String?) async throws -> String {
+        var body: [String: Any] = ["text": text]
+        if let project, !project.isEmpty { body["project"] = project }
+        return try await call("POST", "v1/instruct", body: body, timeout: 20)["speech"] as? String ?? "Sent to the Mac mini."
+    }
+}

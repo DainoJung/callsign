@@ -1,0 +1,38 @@
+# Generate the Xcode project with: brew install xcodegen && xcodegen (from this folder)
+name: Callsign
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Callsign:
+    type: application
+    platform: iOS
+    sources: [Callsign]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(CALLSIGN_BUNDLE_ID)
+        INFOPLIST_FILE: Callsign/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Callsign/Callsign.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: NotificationService
+  NotificationService:
+    type: app-extension
+    platform: iOS
+    sources: [NotificationService]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(CALLSIGN_BUNDLE_ID).NotificationService
+        INFOPLIST_FILE: NotificationService/Info.plist
+        CODE_SIGN_ENTITLEMENTS: NotificationService/NotificationService.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
