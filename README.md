@@ -18,6 +18,15 @@ without taking the phone out of your pocket.
 - `ios/`: the iPhone app (SwiftUI, XcodeGen). The Notification Service Extension makes each push a message from the
   task, so AirPods announce it and Siri's "Reply" goes back to it.
 
+## Where things stand (2026-11-14)
+
+- Done: the daemon runs on the Mac mini (launchd) and Claude Code's hooks are installed. A real session's turn is
+  recorded, and a reply sent to it wakes it (checked in a terminal session).
+- APNs: key `H657BTGXX9` (team `J877X8VU39`) is set in `~/.callsign/config.json`; the `.p8` file goes in
+  `~/.callsign/`. Bundle id `dev.dain.callsign`.
+- Next: install Xcode, build the app onto the iPhone (SETUP.md §3), then run the Phase 0 checks (SETUP.md §5),
+  starting with V1 and V2. Still unchecked: a reply waking a session inside an Orca chat (V5).
+
 ## Checks
 
 ```bash
