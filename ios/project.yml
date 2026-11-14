@@ -34,5 +34,4 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CALLSIGN_BUNDLE_ID).NotificationService
         INFOPLIST_FILE: NotificationService/Info.plist
-        CODE_SIGN_ENTITLEMENTS: NotificationService/NotificationService.entitlements
         TARGETED_DEVICE_FAMILY: "1"
