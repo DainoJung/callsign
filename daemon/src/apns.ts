@@ -6,7 +6,10 @@ import type { ApnsConfig } from "./config";
 export interface PushMessage {
   title: string;
   body: string;
-  /** Groups a task's notifications, and lets a newer one replace the older in Notification Center. */
+  /**
+   * Groups a task's notifications in Notification Center. Deliberately not an apns-collapse-id: a collapsed push
+   * replaces the earlier notification silently, so it neither alerts nor gets announced.
+   */
   threadId?: string;
   timeSensitive?: boolean;
   data: Record<string, unknown>;
@@ -81,7 +84,6 @@ export class ApnsPusher implements Pusher {
           "apns-topic": this.cfg.bundleId,
           "apns-push-type": "alert",
           "apns-priority": "10",
-          ...(msg.threadId ? { "apns-collapse-id": msg.threadId.slice(0, 64) } : {}),
           "content-type": "application/json",
         });
       } catch (err) {
