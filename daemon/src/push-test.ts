@@ -2,6 +2,7 @@
  * Phase 0, V1: sends one announcement to every registered iPhone, as if a task had finished.
  *   bun run push:test            English
  *   bun run push:test -- --ko    Korean
+ *   bun run push:test -- --ts    as a Time Sensitive notification (Announce reads those even when it skips the rest)
  */
 import { join } from "node:path";
 import { ApnsPusher } from "./apns";
@@ -31,6 +32,7 @@ const HINTS: Record<string, string> = {
   TopicDisallowed: "bundleId in config.json doesn't match the app's bundle id.",
 };
 const ko = process.argv.includes("--ko");
+const timeSensitive = process.argv.includes("--ts");
 const pusher = new ApnsPusher(config.apns);
 for (const token of devices) {
   const r = await pusher.send(token, {
@@ -39,6 +41,7 @@ for (const token of devices) {
       ? "시켜두신 커피 릴스 렌더 작업 끝났어요. 이제 올리는 것만 남았는데, 올려도 될까요?"
       : "The coffee reel render you asked for is done. Only the upload is left. Shall I upload it?",
     threadId: "callsign-push-test",
+    timeSensitive,
     data: { eventId: 0, sessionId: "callsign-push-test", kind: "question", task: ko ? "커피 릴스 렌더" : "Coffee reel render" },
   });
   console.log(token.slice(0, 8) + "…", r.ok ? "sent" : `failed ${r.status} ${r.reason ?? ""}`);
