@@ -29,9 +29,11 @@ struct SetupView: View {
             Text("On the Mac mini, run `bun run pair` in the callsign folder. It copies a setup link; then tap below.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            PasteButton(payloadType: URL.self) { urls in
-                guard let url = urls.first else { return }
+            // `pbcopy` puts the link on the clipboard as plain text, not as a URL item, so take text and parse it.
+            PasteButton(payloadType: String.self) { texts in
+                let text = texts.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 Task { @MainActor in
+                    guard let url = URL(string: text) else { failed = true; return }
                     failed = !Pairing.apply(setupLink: url)
                     if !failed { await model.connect() }
                 }
