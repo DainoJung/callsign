@@ -25,22 +25,15 @@ without taking the phone out of your pocket.
 - APNs: key `H657BTGXX9` (team `J877X8VU39`) is in `~/.callsign/` on the Mac mini and set in
   `~/.callsign/config.json`; the daemon loads it. Bundle id `dev.dain.callsign`. Not yet checked against Apple: the
   first real push (V1) will tell.
-- Next: build the app onto the iPhone **on the MacBook** (the Mac mini has no Xcode), then pair and run the Phase 0
-  checks on the Mac mini. Still unchecked: a reply waking a session inside an Orca chat (V5).
+- iPhone app: built on the MacBook and installed on the iPhone (2026-11-14). The App ID has Push, Siri, Communication
+  Notifications and Time Sensitive. The notification extension carries no entitlements of its own: Apple gives
+  Communication Notifications only to the app.
+- Next, on the Mac mini: `git pull`, `bun run pair` (SETUP.md §3 step 4), the iPhone settings (§4), and the Phase 0
+  checks (§5), starting with V1 (`bun run push:test`) and V2. Still unchecked: a reply waking a session inside an Orca
+  chat (V5).
 
-### Handoff: the MacBook (app build)
-
-The MacBook only builds and installs the iPhone app. The daemon, the push key and the database stay on the Mac mini,
-and the app talks to the Mac mini over Tailscale. Don't run `service:install` or `hooks:install` on the MacBook.
-
-1. `git clone` this repo, then in `ios/`: `cp Local.xcconfig.example Local.xcconfig` and set team `J877X8VU39`,
-   bundle id `dev.dain.callsign`.
-2. `brew install xcodegen && xcodegen && open Callsign.xcodeproj`, then SETUP.md §3 steps 2–3 (sign in, pick the
-   iPhone, Run, allow notifications and Siri).
-3. Code fixes needed to get the build through: commit and push them from the MacBook.
-
-Then, back on the Mac mini: `git pull`, `bun run pair` (SETUP.md §3 step 4), the iPhone settings (§4), and the Phase 0
-checks (§5), starting with V1 (`bun run push:test`) and V2.
+To rebuild the app later: on the MacBook, in `ios/`, `xcodegen && open Callsign.xcodeproj` and Run (`Local.xcconfig`
+is already there). Don't run `service:install` or `hooks:install` on the MacBook.
 
 ## Checks
 
