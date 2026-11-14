@@ -21,6 +21,8 @@ struct ContentView: View {
 struct SetupView: View {
     @Environment(AppModel.self) private var model
     @State private var failed = false
+    /// The start of what was pasted when it wasn't a setup link, so a wrong clipboard shows itself.
+    @State private var pastedPreview = ""
 
     var body: some View {
         VStack(spacing: 20) {
@@ -33,12 +35,20 @@ struct SetupView: View {
             PasteButton(payloadType: String.self) { texts in
                 let text = texts.first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 Task { @MainActor in
-                    guard let url = URL(string: text) else { failed = true; return }
-                    failed = !Pairing.apply(setupLink: url)
+                    failed = !(URL(string: text).map { Pairing.apply(setupLink: $0) } ?? false)
+                    pastedPreview = text.isEmpty ? "(nothing)" : String(text.prefix(40)) + (text.count > 40 ? "…" : "")
                     if !failed { await model.connect() }
                 }
             }
-            if failed { Text("That isn't a Callsign setup link.").foregroundStyle(.red) }
+            if failed {
+                VStack(spacing: 6) {
+                    Text("That isn't a Callsign setup link.").foregroundStyle(.red)
+                    Text("Pasted: \(pastedPreview)").font(.footnote.monospaced()).foregroundStyle(.secondary)
+                    Text("The link should start with callsign://setup. If it doesn't, the Mac's clipboard didn't reach this iPhone.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.center)
+            }
         }
         .padding(32)
     }
