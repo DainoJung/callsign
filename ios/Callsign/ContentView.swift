@@ -17,7 +17,8 @@ struct ContentView: View {
     }
 }
 
-/// First run: paste the setup link that `bun run pair` copied on the Mac (Universal Clipboard brings it over).
+/// First run: scan the QR code `bun run pair` shows (the Camera opens the callsign:// link in the app), or paste the
+/// link it also copied, when Universal Clipboard brings it over.
 struct SetupView: View {
     @Environment(AppModel.self) private var model
     @State private var failed = false
@@ -28,7 +29,7 @@ struct SetupView: View {
         VStack(spacing: 20) {
             Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 56))
             Text("Connect to your Mac").font(.title2.bold())
-            Text("On the Mac mini, run `bun run pair` in the callsign folder. It copies a setup link; then tap below.")
+            Text("On the Mac mini, run `bun run pair` in the callsign folder and scan the code it shows with the Camera. If the link reached this iPhone's clipboard instead, tap Paste.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             // `pbcopy` puts the link on the clipboard as plain text, not as a URL item, so take text and parse it.

@@ -71,7 +71,9 @@ out again.
    the run destination, press **Run**. Xcode creates the App ID with Push, Siri, Communication Notifications and
    Time Sensitive turned on. If it complains about a capability, add it under the target's Signing & Capabilities.
 3. On the iPhone, allow notifications and Siri when asked.
-4. On the Mac: `bun run pair`. It copies a setup link. On the iPhone, in Callsign, tap **Paste**.
+4. On the Mac: `bun run pair`. It shows a QR code: scan it with the iPhone Camera and tap the Callsign link. (It also
+   copies the link; Paste in Callsign works only if Universal Clipboard brought it to the phone, which it doesn't over
+   Screen Sharing or SSH.)
 
 ## 4. iPhone settings for hands-free (by hand, once)
 
