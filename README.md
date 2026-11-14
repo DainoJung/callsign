@@ -28,8 +28,9 @@ without taking the phone out of your pocket.
 - iPhone app: built on the MacBook and installed on the iPhone (2026-11-14). The App ID has Push, Siri, Communication
   Notifications and Time Sensitive. The notification extension carries no entitlements of its own: Apple gives
   Communication Notifications only to the app.
-- Next, on the Mac mini: `git pull`, `bun run pair` (SETUP.md §3 step 4), the iPhone settings (§4), and the Phase 0
-  checks (§5), starting with V1 (`bun run push:test`) and V2. Still unchecked: a reply waking a session inside an Orca
+- Paired: the iPhone app is connected to the Mac mini's daemon (2026-11-14, by the QR code `bun run pair` shows).
+- Next: the iPhone settings (SETUP.md §4), then the Phase 0 checks (§5) on the Mac mini, starting with V1
+  (`bun run push:test`) and V2. Still unchecked: a reply waking a session inside an Orca
   chat (V5).
 
 To rebuild the app later: on the MacBook, in `ios/`, `xcodegen && open Callsign.xcodeproj` and Run (`Local.xcconfig`
