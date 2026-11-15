@@ -17,7 +17,7 @@ targets:
   Callsign:
     type: application
     platform: iOS
-    sources: [Callsign]
+    sources: [Callsign, Shared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CALLSIGN_BUNDLE_ID)
@@ -26,6 +26,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - target: NotificationService
+      - target: CallsignIntents
   NotificationService:
     type: app-extension
     platform: iOS
@@ -34,4 +35,14 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CALLSIGN_BUNDLE_ID).NotificationService
         INFOPLIST_FILE: NotificationService/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
+  CallsignIntents:
+    type: app-extension
+    platform: iOS
+    sources: [CallsignIntents, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(CALLSIGN_BUNDLE_ID).Intents
+        INFOPLIST_FILE: CallsignIntents/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CallsignIntents/CallsignIntents.entitlements
         TARGETED_DEVICE_FAMILY: "1"

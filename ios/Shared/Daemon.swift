@@ -1,13 +1,28 @@
 import Foundation
 import Security
 
+/// The App Group the app and its Siri extension share (`CallsignAppGroup` in each Info.plist).
+enum AppGroup {
+    static let id = Bundle.main.object(forInfoDictionaryKey: "CallsignAppGroup") as? String ?? "group.dev.dain.callsign"
+    static let defaults = UserDefaults(suiteName: id) ?? .standard
+}
+
 /// Where the Mac mini's daemon is, and the secret it expects. Set once from the setup link (`bun run pair` on the Mac).
+/// Kept in the App Group so the Siri extension, which takes spoken replies while the phone is locked, can reach it.
 enum Pairing {
     private static let urlKey = "daemonURL"
 
     static var daemonURL: URL? {
-        get { UserDefaults.standard.string(forKey: urlKey).flatMap(URL.init(string:)) }
-        set { UserDefaults.standard.set(newValue?.absoluteString, forKey: urlKey) }
+        get { AppGroup.defaults.string(forKey: urlKey).flatMap(URL.init(string:)) }
+        set { AppGroup.defaults.set(newValue?.absoluteString, forKey: urlKey) }
+    }
+
+    /// Moves a pairing made before the App Group existed (app-only defaults and keychain) into the shared one.
+    static func migrateToAppGroup() {
+        if AppGroup.defaults.string(forKey: urlKey) == nil, let old = UserDefaults.standard.string(forKey: urlKey) {
+            AppGroup.defaults.set(old, forKey: urlKey)
+        }
+        if let secret = Keychain.read("deviceSecret") { Keychain.write("deviceSecret", secret) }
     }
 
     static var secret: String? {
@@ -64,7 +79,9 @@ enum Keychain {
         guard let value else { return }
         var add = base
         add[kSecValueData as String] = Data(value.utf8)
+        // Readable while the phone is locked (after the first unlock since boot), and by the Siri extension.
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        add[kSecAttrAccessGroup as String] = AppGroup.id
         SecItemAdd(add as CFDictionary, nil)
     }
 }

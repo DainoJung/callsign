@@ -1,9 +1,15 @@
 import Intents
+import os
+
+/// Each step of a spoken reply, readable in the device log (`idevicesyslog | grep callsign.siri`).
+let siriLog = Logger(subsystem: "dev.dain.callsign", category: "siri")
 
 /// Siri's "Reply: yes, upload it" after an announcement, or "Send a message to Coffee reel render with Callsign".
 /// The recipient is a task; its handle is the session id the notification carried.
 final class SendMessageHandler: NSObject, INSendMessageIntentHandling {
     func resolveRecipients(for intent: INSendMessageIntent) async -> [INSendMessageRecipientResolutionResult] {
+        let handles = intent.recipients?.map { "\($0.displayName)=\($0.personHandle?.value ?? "nil")" } ?? []
+        siriLog.notice("resolveRecipients \(handles, privacy: .public) conversation=\(intent.conversationIdentifier ?? "nil", privacy: .public)")
         guard let recipients = intent.recipients, !recipients.isEmpty else {
             // A reply to an announced notification may carry only the conversation.
             if intent.conversationIdentifier != nil { return [] }
@@ -32,6 +38,7 @@ final class SendMessageHandler: NSObject, INSendMessageIntentHandling {
     }
 
     func resolveContent(for intent: INSendMessageIntent) async -> INStringResolutionResult {
+        siriLog.notice("resolveContent \(intent.content ?? "nil", privacy: .public)")
         if let text = intent.content, !text.trimmingCharacters(in: .whitespaces).isEmpty { return .success(with: text) }
         return .needsValue()
     }
@@ -39,13 +46,20 @@ final class SendMessageHandler: NSObject, INSendMessageIntentHandling {
     func handle(intent: INSendMessageIntent) async -> INSendMessageIntentResponse {
         guard let text = intent.content,
               let sessionId = intent.recipients?.first?.personHandle?.value ?? intent.conversationIdentifier
-        else { return INSendMessageIntentResponse(code: .failure, userActivity: nil) }
+        else {
+            siriLog.error("handle: no text or session")
+            return INSendMessageIntentResponse(code: .failure, userActivity: nil)
+        }
+        siriLog.notice("handle → \(sessionId, privacy: .public): \(text, privacy: .public)")
         do {
-            _ = try await Daemon.shared.reply(sessionId: sessionId, text: text)
+            let status = try await Daemon.shared.reply(sessionId: sessionId, text: text)
+            siriLog.notice("handle: daemon said \(status, privacy: .public)")
             return INSendMessageIntentResponse(code: .success, userActivity: nil)
         } catch DaemonError.unreachable {
+            siriLog.error("handle: daemon unreachable")
             return INSendMessageIntentResponse(code: .failureMessageServiceNotAvailable, userActivity: nil)
         } catch {
+            siriLog.error("handle: \(error.localizedDescription, privacy: .public)")
             return INSendMessageIntentResponse(code: .failure, userActivity: nil)
         }
     }

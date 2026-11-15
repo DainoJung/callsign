@@ -21,6 +21,7 @@ struct CallsignApp: App {
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        Pairing.migrateToAppGroup()
         INPreferences.requestSiriAuthorization { _ in }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             guard granted else { return }
@@ -39,10 +40,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         print("[callsign] push registration failed:", error)
     }
 
-    /// Siri's replies are handled in the app itself (launched in the background when needed).
-    func application(_: UIApplication, handlerFor intent: INIntent) -> Any? {
-        intent is INSendMessageIntent ? SendMessageHandler() : nil
-    }
+    // Siri's spoken replies go to the CallsignIntents extension, not the app: with the phone locked, Siri doesn't
+    // launch the app for them at all.
 }
 
 @MainActor @Observable
