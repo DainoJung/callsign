@@ -221,6 +221,14 @@ describe("new instructions", () => {
     expect(store.getSession("new")!.task).toBe("Render the coffee reel");
   });
 
+  test("a spoken instruction tells the agent it was transcribed, but the task name is the words alone", async () => {
+    const { api, launcher } = makeApp({ projects: { omni: "/o" }, defaultProject: "omni" });
+    const body = await (await api("POST", "/v1/instruct", { text: "say hello in French and tap", spoken: true })).json();
+    expect(body.task).toBe("Say hello in French");
+    expect(launcher.calls[0]!.prompt.startsWith("say hello in French and tap\n\n(It was spoken")).toBe(true);
+    expect(launcher.calls[0]!.prompt).toContain("misheard");
+  });
+
   test("Korean setting speaks Korean", async () => {
     const { api } = makeApp({ projects: { omni: "/o" }, defaultProject: "omni", language: "ko" });
     const body = await (await api("POST", "/v1/instruct", { text: "커피 릴스 렌더해줘" })).json();

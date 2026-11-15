@@ -16,8 +16,11 @@ export const PUSH_TEST_SESSION = "callsign-push-test";
 /** What wakes the session: the spoken reply, and a reminder that the answer will be heard too. */
 export function replyText(text: string, lang: Language): string {
   const how = lang === "ko" ? "Korean" : "English";
-  return `${REPLY_PREFIX} ${text}\n(The user is away and will hear your answer: end it with the Task: and Voice: lines, the Voice line in ${how}.)`;
+  return `${REPLY_PREFIX} ${text}\n(${SPOKEN_NOTE} The user is away and will hear your answer: end it with the Task: and Voice: lines, the Voice line in ${how}.)`;
 }
+
+/** Spoken words come through speech recognition: the agent should read past slips ("and tap" for "and stop"). */
+export const SPOKEN_NOTE = "It was spoken and transcribed by speech recognition, so read past misheard words.";
 
 type WaitOutcome = { kind: "reply"; text: string } | { kind: "superseded" } | { kind: "timeout" };
 
@@ -293,7 +296,7 @@ export class Callsign {
         return json({
           sessions: store.liveSessions().map((s) => ({
             id: s.id, task: this.titleOf(s), project: s.project, state: s.state, lastVoice: s.lastVoice,
-            updatedAt: s.updatedAt, listening: this.hasWaiter(s.id),
+            createdAt: s.createdAt, updatedAt: s.updatedAt, listening: this.hasWaiter(s.id),
           })),
         });
       case "GET /v1/projects":
@@ -362,7 +365,7 @@ export class Callsign {
 
   /** A new instruction by voice: starts a session in the project through Orca and says it started. */
   private async onInstruct(req: Request): Promise<Response> {
-    const { text, project } = (await req.json()) as { text?: string; project?: string };
+    const { text, project, spoken } = (await req.json()) as { text?: string; project?: string; spoken?: boolean };
     if (!text?.trim()) return json({ error: "empty instruction" }, 400);
     const name = project ? this.matchProject(project) : this.d.config.defaultProject;
     const folder = name ? this.d.config.projects[name] : undefined;
@@ -370,7 +373,9 @@ export class Callsign {
 
     const task = taskNameFrom(text);
     this.d.store.seedTask(folder, task);
-    const launching = this.d.launcher.launch(folder, text.trim());
+    // The task name comes from the words alone; the agent also hears that they were spoken.
+    const prompt = spoken ? `${text.trim()}\n\n(${SPOKEN_NOTE})` : text.trim();
+    const launching = this.d.launcher.launch(folder, prompt);
     const quick = await Promise.race([
       launching,
       new Promise<null>((r) => setTimeout(() => r(null), this.d.timers?.launchSpeechMs ?? 8000)),

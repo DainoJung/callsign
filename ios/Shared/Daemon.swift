@@ -95,15 +95,22 @@ struct InboxEvent: Codable, Identifiable, Sendable {
     let createdAt: Double
 }
 
-struct TaskSession: Codable, Identifiable, Sendable {
+struct TaskSession: Codable, Identifiable, Sendable, Hashable {
     let id: String
     let task: String
     let project: String?
     let state: String
     let lastVoice: String?
+    let createdAt: Double?
     let updatedAt: Double
     let listening: Bool
+
+    /// Waiting for Dain: a question it's listening for an answer to, or a permission prompt.
+    var needsYou: Bool { state == "needs_permission" || (state == "waiting" && listening) }
+    var isWorking: Bool { state == "working" }
 }
+
+extension InboxEvent: Hashable {}
 
 enum DaemonError: LocalizedError {
     case notPaired, unreachable, http(Int, String)
@@ -183,8 +190,20 @@ struct Daemon: Sendable {
 
     /// Returns what Siri should say.
     func instruct(text: String, project: String?) async throws -> String {
-        var body: [String: Any] = ["text": text]
+        try await instructDetailed(text: text, project: project, spoken: true).speech
+    }
+
+    /// Starts a task; `started` is false when the daemon couldn't (no project, Orca failed).
+    func instructDetailed(text: String, project: String?, spoken: Bool) async throws -> (started: Bool, task: String, speech: String) {
+        var body: [String: Any] = ["text": text, "spoken": spoken]
         if let project, !project.isEmpty { body["project"] = project }
-        return try await call("POST", "v1/instruct", body: body, timeout: 20)["speech"] as? String ?? "Sent to the Mac mini."
+        let j = try await call("POST", "v1/instruct", body: body, timeout: 20)
+        let status = j["status"] as? String ?? ""
+        return (status == "started" || status == "starting", j["task"] as? String ?? text, j["speech"] as? String ?? "Sent to the Mac mini.")
+    }
+
+    func projects() async throws -> (names: [String], defaultProject: String?) {
+        let j = try await call("GET", "v1/projects")
+        return (j["projects"] as? [String] ?? [], j["defaultProject"] as? String)
     }
 }

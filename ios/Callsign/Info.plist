@@ -25,6 +25,10 @@
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Callsign listens when you tap the mic, to send your words to the agents on your Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Callsign turns what you say into text for your agents, on this iPhone when it can.</string>
 	<key>NSSiriUsageDescription</key>
 	<string>Siri reads your agents' updates and sends your spoken replies and instructions to your Mac.</string>
 	<key>NSUserActivityTypes</key>
