@@ -174,6 +174,13 @@ struct Daemon: Sendable {
         try await call("POST", "v1/reply", body: ["sessionId": sessionId, "text": text], timeout: 30)["status"] as? String ?? "queued"
     }
 
+    /// An answer to whichever task was read aloud last. Returns what Siri should say.
+    func answer(text: String) async throws -> String {
+        let j = try await call("POST", "v1/reply", body: ["text": text], timeout: 30)
+        let task = j["task"] as? String ?? "the task"
+        return (j["status"] as? String) == "delivered" ? "Sent to \(task)." : "\(task) will get it as soon as it's listening."
+    }
+
     /// Returns what Siri should say.
     func instruct(text: String, project: String?) async throws -> String {
         var body: [String: Any] = ["text": text]

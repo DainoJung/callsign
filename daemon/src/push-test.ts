@@ -47,5 +47,6 @@ for (const token of devices) {
   });
   console.log(token.slice(0, 8) + "…", r.ok ? "sent" : `failed ${r.status} ${r.reason ?? ""}`);
   if (!r.ok && r.reason && HINTS[r.reason]) console.log("  " + HINTS[r.reason]);
+  if (r.ok) store.lastAnnounced = PUSH_TEST_SESSION;
 }
 process.exit(0);

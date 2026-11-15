@@ -262,6 +262,7 @@ export class Callsign {
       }),
     );
     store.setPushStatus(event.id, results.map((r) => (r.ok ? "sent" : `failed:${r.status}:${r.reason ?? ""}`)).join(","));
+    if (session && !fromPhone && results.some((r) => r.ok)) store.lastAnnounced = session.id;
     return event;
   }
 
@@ -312,21 +313,26 @@ export class Callsign {
    * didn't get through.
    */
   private async onReply(req: Request): Promise<Response> {
-    const { sessionId, text } = (await req.json()) as { sessionId?: string; text?: string };
+    const body = (await req.json()) as { sessionId?: string; text?: string };
     const store = this.d.store;
+    // No task named ("Siri, answer Callsign"): the answer goes to the task that was read aloud last.
+    const sessionId = body.sessionId ?? store.lastAnnounced ?? undefined;
+    const text = body.text;
     console.log(`[callsign] reply for ${sessionId ?? "?"}: ${text ?? ""}`);
+    if (!sessionId) return json({ error: "Nothing has been read to you yet, so there's nothing to answer." }, 404);
     // `bun run push:test` speaks as a task no session stands behind: its reply only goes in the inbox (Phase 0, V2).
     if (sessionId === PUSH_TEST_SESSION && text?.trim()) {
       store.addEvent({ sessionId: null, kind: "notice", title: "Push test", body: `↩︎ ${text.trim()}` });
-      return json({ status: "delivered" });
+      return json({ status: "delivered", task: "Coffee reel render" });
     }
-    const session = sessionId ? store.getSession(sessionId) : null;
+    const session = store.getSession(sessionId);
     if (!session) return json({ error: "unknown task" }, 404);
     if (!text?.trim()) return json({ error: "empty reply" }, 400);
+    const task = this.titleOf(session);
 
     const reply = store.addReply(session.id, text.trim());
-    store.addEvent({ sessionId: session.id, kind: "notice", title: this.titleOf(session), body: `↩︎ ${reply.text}` });
-    if (this.tryDeliver(session.id)) return json({ status: "delivered" });
+    store.addEvent({ sessionId: session.id, kind: "notice", title: task, body: `↩︎ ${reply.text}` });
+    if (this.tryDeliver(session.id)) return json({ status: "delivered", task });
 
     const waitMs = this.d.config.replyWaitSeconds * 1000;
     const delivered = await new Promise<boolean>((resolve) => {
@@ -343,7 +349,7 @@ export class Callsign {
       set.add(check);
       this.replyArrived.set(session.id, set);
     });
-    if (delivered) return json({ status: "delivered" });
+    if (delivered) return json({ status: "delivered", task });
 
     setTimeout(() => {
       if (store.replyState(reply.id) === "pending") {
@@ -351,7 +357,7 @@ export class Callsign {
         void this.announce(session, "notice", say.replyLost(this.lang, this.titleOf(session)));
       }
     }, this.d.timers?.lostReplyAfterMs ?? 10 * 60_000);
-    return json({ status: "queued" });
+    return json({ status: "queued", task });
   }
 
   /** A new instruction by voice: starts a session in the project through Orca and says it started. */

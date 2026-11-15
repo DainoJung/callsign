@@ -206,6 +206,17 @@ export class Store {
 
   // Settings
 
+  /** The session whose update was read aloud last: where "Siri, answer Callsign" sends its answer. */
+  get lastAnnounced(): string | null {
+    const row = this.db.query("SELECT value FROM settings WHERE key = 'lastAnnounced'").get() as { value: string } | null;
+    return row?.value ?? null;
+  }
+
+  set lastAnnounced(sessionId: string | null) {
+    if (sessionId) this.db.query("INSERT OR REPLACE INTO settings (key, value) VALUES ('lastAnnounced', ?)").run(sessionId);
+    else this.db.query("DELETE FROM settings WHERE key = 'lastAnnounced'").run();
+  }
+
   get away(): boolean {
     const row = this.db.query("SELECT value FROM settings WHERE key = 'away'").get() as { value: string } | null;
     return row?.value === "1";

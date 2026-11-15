@@ -117,7 +117,7 @@ describe("spoken replies", () => {
     const waiting = wait("s1");
     await Bun.sleep(10);
     const r = await api("POST", "/v1/reply", { sessionId: "s1", text: "yes, upload it" });
-    expect(await r.json()).toEqual({ status: "delivered" });
+    expect(await r.json()).toMatchObject({ status: "delivered" });
     const w = await waiting;
     expect(w.status).toBe(200);
     const text = await w.text();
@@ -132,14 +132,33 @@ describe("spoken replies", () => {
     await Bun.sleep(50);
     const w = await wait("s1");
     expect((await w.text()).startsWith("The user replied by voice: yes\n")).toBe(true);
-    expect(await (await replying).json()).toEqual({ status: "delivered" });
+    expect(await (await replying).json()).toMatchObject({ status: "delivered" });
   });
 
   test("a reply to the push test goes in the inbox, with no session behind it", async () => {
     const { api, store } = makeApp();
     const r = await api("POST", "/v1/reply", { sessionId: PUSH_TEST_SESSION, text: "yes upload it" });
-    expect(await r.json()).toEqual({ status: "delivered" });
+    expect(await r.json()).toMatchObject({ status: "delivered" });
     expect(store.eventsSince(0).at(-1)?.body).toBe("↩︎ yes upload it");
+  });
+
+  test("an answer that names no task goes to the task read aloud last", async () => {
+    const { hook, api, wait, store } = makeApp();
+    store.addDevice(TOKEN);
+    await api("PUT", "/v1/away", { away: true });
+    await hook(stop("s1", "Task: Coffee reel render\nVoice: Done. Upload it?"));
+    const waiting = wait("s1");
+    await Bun.sleep(10);
+    const r = await api("POST", "/v1/reply", { text: "yes, upload it" });
+    expect(await r.json()).toEqual({ status: "delivered", task: "Coffee reel render" });
+    expect((await (await waiting).text()).startsWith("The user replied by voice: yes, upload it\n")).toBe(true);
+  });
+
+  test("an answer with nothing read aloud yet says so", async () => {
+    const { api } = makeApp();
+    const r = await api("POST", "/v1/reply", { text: "yes" });
+    expect(r.status).toBe(404);
+    expect((await r.json()).error).toContain("Nothing has been read");
   });
 
   test("with nobody listening the reply is queued, then Dain hears it didn't get through", async () => {
@@ -147,7 +166,7 @@ describe("spoken replies", () => {
     store.addDevice(TOKEN);
     await hook(stop("s1", "Task: Coffee reel render\nVoice: Upload it?"));
     const r = await api("POST", "/v1/reply", { sessionId: "s1", text: "yes" });
-    expect(await r.json()).toEqual({ status: "queued" });
+    expect(await r.json()).toMatchObject({ status: "queued" });
     await Bun.sleep(120);
     const last = pusher.sent.at(-1)!.msg;
     expect(last.body).toContain("didn't get through");
