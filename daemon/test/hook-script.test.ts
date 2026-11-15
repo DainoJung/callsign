@@ -9,7 +9,7 @@ afterAll(() => server.stop(true));
 
 function run(mode: string, payload: object, port = server.port, session: Record<string, string> = { CLAUDE_CODE_SESSION_ATTENDED: "1" }) {
   const env: Record<string, string | undefined> = { ...process.env, CALLSIGN_PORT: String(port), ORCA_TAB_ID: "tab-9", ...session };
-  for (const k of ["CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ATTENDED"]) if (!(k in session)) delete env[k];
+  for (const k of ["CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ATTENDED", "ORCA_STRUCTURED_SESSION"]) if (!(k in session)) delete env[k];
   return Bun.spawn(["sh", SCRIPT, mode], {
     stdin: new TextEncoder().encode(JSON.stringify(payload)),
     stdout: "pipe",
@@ -57,6 +57,17 @@ describe("the hook script against the real daemon", () => {
     for (let i = 0; i < 100 && !t.app.hasWaiter("h4"); i++) await Bun.sleep(20);
     expect(t.app.hasWaiter("h4")).toBe(true);
     await t.hook({ hook_event_name: "SessionEnd", session_id: "h4" });
+    expect(await chat.exited).toBe(0);
+  });
+
+  test("an Orca chat waits even though its hooks see the child-session flag (as they do on the Mac mini)", async () => {
+    const payload = { hook_event_name: "Stop", session_id: "h5", last_assistant_message: "Voice: hi" };
+    const chat = run("stop", payload, server.port, {
+      ORCA_STRUCTURED_SESSION: "1", CLAUDE_CODE_ENTRYPOINT: "orca", CLAUDE_CODE_CHILD_SESSION: "1", CLAUDE_CODE_SESSION_ATTENDED: "0",
+    });
+    for (let i = 0; i < 100 && !t.app.hasWaiter("h5"); i++) await Bun.sleep(20);
+    expect(t.app.hasWaiter("h5")).toBe(true);
+    await t.hook({ hook_event_name: "SessionEnd", session_id: "h5" });
     expect(await chat.exited).toBe(0);
   });
 

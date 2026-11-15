@@ -30,12 +30,15 @@ if [ "$mode" = "event" ]; then
 fi
 
 # mode = stop
-# Wait only in sessions that live on after the turn: an interactive terminal (attended) or an Orca chat. A headless
+# Wait only in sessions that live on after the turn: an Orca chat or an interactive terminal (attended). A headless
 # `claude -p` waits for its background hooks before it exits, so a waiter there would keep it running for nothing;
-# the same goes for sessions an agent starts inside another session.
-[ "${CLAUDE_CODE_CHILD_SESSION:-}" = "1" ] && exit 0
-if [ "${CLAUDE_CODE_SESSION_ATTENDED:-}" != "1" ] && [ "${CLAUDE_CODE_ENTRYPOINT:-}" != "orca" ]; then
-  exit 0
+# the same goes for sessions an agent starts inside another session. An Orca chat (ORCA_STRUCTURED_SESSION) always
+# waits: its hooks see CLAUDE_CODE_CHILD_SESSION=1 and attended=0 too, yet it stays open as a tab.
+if [ "${ORCA_STRUCTURED_SESSION:-}" != "1" ]; then
+  [ "${CLAUDE_CODE_CHILD_SESSION:-}" = "1" ] && exit 0
+  if [ "${CLAUDE_CODE_SESSION_ATTENDED:-}" != "1" ] && [ "${CLAUDE_CODE_ENTRYPOINT:-}" != "orca" ]; then
+    exit 0
+  fi
 fi
 session=$(printf '%s' "$payload" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 [ -n "$session" ] || exit 0
