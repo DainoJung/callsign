@@ -31,6 +31,20 @@
 	<array>
 		<string>INSendMessageIntent</string>
 	</array>
+	<!-- Spoken, "Callsign" comes out as "call sign": without these, Siri sends "…with Callsign" to Messages. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Call Sign</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>call sign</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>콜사인</string>
+		</dict>
+	</array>
 	<key>CallsignAppGroup</key>
 	<string>group.$(CALLSIGN_BUNDLE_ID)</string>
 	<key>NSAppTransportSecurity</key>
