@@ -34,7 +34,15 @@ without taking the phone out of your pocket.
 - V1 passed (2026-11-14): a push arrives as a message from the task (orange radio-waves avatar) and the AirPods read
   it aloud with the screen off. It took three fixes: the message needs the listener as its recipient or iOS won't
   donate it; no apns-collapse-id (a collapsed push replaces the last one silently); and the screen must be off.
-- Next: V2 (say "Reply, yes upload it" right after an announcement), then V3–V6.
+- V3, Mac mini half, passed (2026-11-14): an instruction (`POST /v1/instruct`) opens a Claude session in an Orca chat,
+  which asks its question within seconds.
+- V5 passed (2026-11-14): a reply to a session in an Orca chat is delivered at once and wakes it. Orca chats' hooks see
+  `CLAUDE_CODE_CHILD_SESSION=1`, so the Stop hook now goes by `ORCA_STRUCTURED_SESSION` instead.
+- V2 open: Siri sends "Reply: …" after an announcement, and "Send a message with Callsign", to Messages, even with an
+  Intents extension, alternative app names and a restart. The fallback is built: "Siri, answer Callsign" → "What's
+  your answer?" → goes to the task read aloud last. Not yet seen working on the phone.
+- Still to do on the phone: V2 (the fallback), V3's Siri half ("Give Callsign an instruction"), V4 (Action Button),
+  V6 (cellular, locked, by voice); the leave/arrive automations; Time Sensitive on for Callsign.
 - Debugging the phone side: `brew install libimobiledevice`, plug the iPhone into the MacBook, `idevicesyslog` while
   sending `bun run push:test`; look for "Successfully donated interaction" and "should alert". Still unchecked: a reply waking a session inside an Orca
   chat (V5).

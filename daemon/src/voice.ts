@@ -46,9 +46,15 @@ export function fallbackVoice(message: string): string {
 }
 
 /** A task name seeded from Dain's own words when an instruction is given by voice. */
+/** Words a spoken task name shouldn't end on ("Render the coffee reel in", "Check two. Do"). */
+const DANGLING = new Set(["a", "an", "the", "in", "on", "at", "to", "of", "for", "with", "and", "or", "but", "do", "please", "my", "your"]);
+
 export function taskNameFrom(instruction: string): string {
-  const words = stripMarkdown(instruction).replace(/[.!?]+$/, "").split(/\s+/).filter(Boolean);
-  const name = words.slice(0, 5).join(" ");
+  // The first sentence only, then at most five words, without a dangling small word at the end.
+  const first = stripMarkdown(instruction).split(/(?<=[.!?])\s+/)[0] ?? "";
+  const words = first.replace(/[.!?]+$/, "").split(/\s+/).filter(Boolean).slice(0, 5);
+  while (words.length > 1 && DANGLING.has(words[words.length - 1]!.toLowerCase())) words.pop();
+  const name = words.join(" ");
   return clip(name.charAt(0).toUpperCase() + name.slice(1), MAX_TASK_CHARS);
 }
 

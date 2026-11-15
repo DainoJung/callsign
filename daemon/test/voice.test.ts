@@ -35,7 +35,9 @@ describe("voice lines", () => {
   });
 
   test("task names come from Dain's own words", () => {
-    expect(taskNameFrom("render the coffee reel in omni please now")).toBe("Render the coffee reel in");
+    expect(taskNameFrom("render the coffee reel in omni please now")).toBe("Render the coffee reel");
+    expect(taskNameFrom("Callsign V5 check two. Do not change any files.")).toBe("Callsign V5 check two");
+    expect(taskNameFrom("커피 릴스 렌더해줘")).toBe("커피 릴스 렌더해줘");
   });
 
   test("the instruction carries the example in the chosen language", () => {
