@@ -123,7 +123,10 @@ struct Daemon: Sendable {
 
     private func call(_ method: String, _ path: String, body: [String: Any]? = nil, timeout: TimeInterval = 15) async throws -> [String: Any] {
         guard let base = Pairing.daemonURL, let secret = Pairing.secret else { throw DaemonError.notPaired }
-        var req = URLRequest(url: base.appending(path: path), timeoutInterval: timeout)
+        // Not base.appending(path:): it percent-encodes the "?" of a query ("v1/events?since=0" → 404).
+        let root = base.absoluteString.hasSuffix("/") ? base.absoluteString : base.absoluteString + "/"
+        guard let url = URL(string: root + path) else { throw DaemonError.notPaired }
+        var req = URLRequest(url: url, timeoutInterval: timeout)
         req.httpMethod = method
         req.setValue("Bearer \(secret)", forHTTPHeaderField: "Authorization")
         if let body {
