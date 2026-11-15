@@ -40,8 +40,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         print("[callsign] push registration failed:", error)
     }
 
-    // Siri's spoken replies go to the CallsignIntents extension, not the app: with the phone locked, Siri doesn't
-    // launch the app for them at all.
+    /// Siri's spoken replies normally go to the CallsignIntents extension (it runs with the phone locked), but iOS
+    /// may still forward them to the app (seen after the extension was added: an older registration), so the app
+    /// handles them too.
+    func application(_: UIApplication, handlerFor intent: INIntent) -> Any? {
+        siriLog.notice("app handler for \(String(describing: type(of: intent)), privacy: .public)")
+        return intent is INSendMessageIntent ? SendMessageHandler() : nil
+    }
 }
 
 @MainActor @Observable
