@@ -75,7 +75,7 @@ function clip(s: string, max: number): string {
   return (at > max * 0.6 ? cut.slice(0, at) : cut).trimEnd() + "…";
 }
 
-/** The instruction every session gets at start (through the SessionStart hook), so its turns end in lines made for the ear. */
+/** The instruction a session gets while away (once, at its start or its first prompt), so its turns end in lines made for the ear. */
 export function voiceInstruction(language: Language): string {
   const example =
     language === "ko"
@@ -95,6 +95,11 @@ export function voiceInstruction(language: Language): string {
     "- No file names, paths, code, markdown, or numbers that only make sense on screen.",
     "- A message that starts with \"The user replied by voice:\" is the user's spoken answer to your last Voice line; act on it.",
   ].join("\n");
+}
+
+/** Told once to a session that was given the voice lines, at its first prompt after away is turned off. */
+export function voiceOffNote(): string {
+  return "Callsign is off: the user is back at the screen. Stop ending replies with the Task: and Voice: lines.";
 }
 
 /** Asked once, while away, of a turn that ended without a voice line. */

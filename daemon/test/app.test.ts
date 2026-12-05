@@ -59,9 +59,23 @@ describe("hooks", () => {
     const again = await (await hook({ ...stop("s1", "Still no lines."), stop_hook_active: true })).json();
     expect(again).toEqual({});
     expect(pusher.sent[0]!.msg.body).toBe("Still no lines.");
-    // While away, typed prompts carry the instruction too.
+    // The session was asked for the lines, so it isn't given the full instruction again at its next prompt.
     const prompt = await (await hook({ hook_event_name: "UserPromptSubmit", session_id: "s1", prompt: "go on" })).json();
-    expect(prompt.hookSpecificOutput.additionalContext).toContain("Voice:");
+    expect(prompt).toEqual({});
+  });
+
+  test("away, the instruction is given once; back at the desk, the session is told once to drop the lines", async () => {
+    const { hook, store } = makeApp();
+    const prompt = (text: string) => hook({ hook_event_name: "UserPromptSubmit", session_id: "s1", prompt: text }).then((r) => r.json());
+    await hook({ hook_event_name: "SessionStart", session_id: "s1", cwd: "/x" });
+    store.away = true;
+    expect((await prompt("one")).hookSpecificOutput.additionalContext).toContain("Voice:");
+    expect(await prompt("two")).toEqual({});
+    store.away = false;
+    expect((await prompt("three")).hookSpecificOutput.additionalContext).toContain("Callsign is off");
+    expect(await prompt("four")).toEqual({});
+    // A session that never had the instruction hears nothing about it.
+    expect(await (await hook({ hook_event_name: "UserPromptSubmit", session_id: "s2", prompt: "hi" })).json()).toEqual({});
   });
 
   test("a voice line ending in a question is a question; the task name sticks across turns", async () => {
@@ -112,7 +126,7 @@ describe("hooks", () => {
 
 describe("spoken replies", () => {
   test("a reply reaches the session that is waiting, prefixed so the agent knows it was spoken", async () => {
-    const { hook, api, wait } = makeApp();
+    const { hook, api, wait, store } = makeApp();
     await hook(stop("s1", "Task: Coffee reel render\nVoice: Done. Upload it?"));
     const waiting = wait("s1");
     await Bun.sleep(10);
@@ -123,6 +137,8 @@ describe("spoken replies", () => {
     const text = await w.text();
     expect(text.startsWith("The user replied by voice: yes, upload it\n")).toBe(true);
     expect(text).toContain("Voice:");
+    // It asked for the lines, so the next typed prompt at the desk says to drop them.
+    expect(store.isVoiced("s1")).toBe(true);
   });
 
   test("a reply sent just before the session starts listening is picked up when it does", async () => {

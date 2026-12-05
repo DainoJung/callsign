@@ -5,7 +5,7 @@ import type { Launcher } from "./orca";
 import type { Pusher } from "./apns";
 import { say } from "./messages";
 import { Store, type Event, type Session } from "./store";
-import { fallbackVoice, parseVoiceLines, taskNameFrom, voiceInstruction, voiceOnlyRequest } from "./voice";
+import { fallbackVoice, parseVoiceLines, taskNameFrom, voiceInstruction, voiceOffNote, voiceOnlyRequest } from "./voice";
 import type { Language } from "./config";
 
 export const REPLY_PREFIX = "The user replied by voice:";
@@ -100,18 +100,15 @@ export class Callsign {
           task: seed ?? prev?.task ?? undefined,
         });
         // At the desk nothing changes in the session's replies; the voice lines are asked for only while away.
-        return store.away
-          ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: voiceInstruction(this.lang) } }
-          : {};
+        // A start after compaction or a resume gets the instruction again (the summary may have dropped it).
+        return this.voiceContext("SessionStart", sessionId, true);
       }
       case "UserPromptSubmit": {
         // Typed at the desk: the session is busy again, so a spoken answer to its old question no longer applies.
         store.upsertSession(sessionId, { cwd, ...orca, state: "working" });
         store.cancelPendingReplies(sessionId);
         this.endWaiters(sessionId);
-        return store.away
-          ? { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: voiceInstruction(this.lang) } }
-          : {};
+        return this.voiceContext("UserPromptSubmit", sessionId, false);
       }
       case "Stop": {
         const message = String(p.last_assistant_message ?? "");
@@ -119,6 +116,7 @@ export class Callsign {
         // Away, and the turn has no voice line (the session started at the desk, before the instruction applied):
         // ask for just the two lines, once. That costs one tiny extra turn, only while away.
         if (store.away && !lines.voice && !p.stop_hook_active && message.trim()) {
+          store.setVoiced(sessionId, true);
           return { decision: "block", reason: voiceOnlyRequest(this.lang) };
         }
         const prev = store.getSession(sessionId);
@@ -184,7 +182,10 @@ export class Callsign {
     }
 
     const pending = this.d.store.takePendingReply(sessionId);
-    if (pending) return new Response(replyText(pending.text, this.lang), { status: 200 });
+    if (pending) {
+      this.d.store.setVoiced(sessionId, true);
+      return new Response(replyText(pending.text, this.lang), { status: 200 });
+    }
 
     const outcome = await new Promise<WaitOutcome>((resolve) => {
       const w: Waiter = { resolve };
@@ -200,9 +201,27 @@ export class Callsign {
       w.resolve = finish;
       this.notify(this.replyArrived, sessionId);
     });
-    if (outcome.kind === "reply") return new Response(replyText(outcome.text, this.lang), { status: 200 });
+    if (outcome.kind === "reply") {
+      this.d.store.setVoiced(sessionId, true);
+      return new Response(replyText(outcome.text, this.lang), { status: 200 });
+    }
     if (outcome.kind === "superseded") return new Response(null, { status: 410 });
     return new Response(null, { status: 204 });
+  }
+
+  /**
+   * The voice lines cost tokens in every reply, so a session carries the instruction only while away: it is given
+   * once (not at every prompt), and a session that has it is told once to stop when away is turned off.
+   */
+  private voiceContext(event: string, sessionId: string, fresh: boolean): Record<string, unknown> {
+    const store = this.d.store;
+    const voiced = store.isVoiced(sessionId);
+    let text: string | null = null;
+    if (store.away && (fresh || !voiced)) text = voiceInstruction(this.lang);
+    else if (!store.away && voiced) text = voiceOffNote();
+    if (!text) return {};
+    store.setVoiced(sessionId, store.away);
+    return { hookSpecificOutput: { hookEventName: event, additionalContext: text } };
   }
 
   private endWaiters(sessionId: string): void {

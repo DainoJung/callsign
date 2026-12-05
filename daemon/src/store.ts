@@ -57,6 +57,7 @@ export class Store {
       CREATE TABLE IF NOT EXISTS devices (token TEXT PRIMARY KEY, created_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS seeds (cwd TEXT PRIMARY KEY, task TEXT NOT NULL, created_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS voiced (session_id TEXT PRIMARY KEY);
     `);
   }
 
@@ -95,6 +96,18 @@ export class Store {
     return (this.db
       .query("SELECT * FROM sessions WHERE state != 'ended' AND updated_at > ? ORDER BY updated_at DESC")
       .all(now - 24 * 3600_000) as Record<string, unknown>[]).map(toSession);
+  }
+
+  // Voiced: sessions told to end their replies with Task:/Voice: lines. The instruction stays in their context, so
+  // they keep writing the lines until told to stop; this is how the daemon knows whom to tell.
+
+  isVoiced(sessionId: string): boolean {
+    return !!this.db.query("SELECT 1 FROM voiced WHERE session_id = ?").get(sessionId);
+  }
+
+  setVoiced(sessionId: string, on: boolean): void {
+    if (on) this.db.query("INSERT OR IGNORE INTO voiced (session_id) VALUES (?)").run(sessionId);
+    else this.db.query("DELETE FROM voiced WHERE session_id = ?").run(sessionId);
   }
 
   // Seeds: a task name from a voice instruction, waiting for the session it starts.
