@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { withCallsignHooks } from "../src/install-hooks";
 
-const orca = { type: "command", command: "/Users/dain/.orca/agent-hooks/claude-hook.sh" };
+const orca = { type: "command", command: "/Users/me/.orca/agent-hooks/claude-hook.sh" };
 
 test("adds Callsign's hooks beside existing ones, Stop as asyncRewake", () => {
   const out = withCallsignHooks({ theme: "dark", hooks: { Stop: [{ hooks: [orca] }] } }, "/h/callsign-hook.sh", true);

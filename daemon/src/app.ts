@@ -259,7 +259,7 @@ export class Callsign {
     const event = store.addEvent({
       sessionId: session?.id ?? null, kind, title: title ?? (session ? this.titleOf(session) : "Callsign"), body,
     });
-    // Agent events are spoken only when Dain is away; answers to what Dain just did from the phone always are.
+    // Agent events are spoken only when the user is away; answers to what the user just did from the phone always are.
     const fromPhone = kind === "ack" || kind === "notice";
     if (!store.away && !fromPhone) {
       store.setPushStatus(event.id, "skipped:at-desk");
@@ -331,7 +331,7 @@ export class Callsign {
 
   /**
    * A spoken reply ("Reply: yes, upload it") to one task. Delivered at once if its session is listening; otherwise it
-   * waits a little (the session may be finishing its turn), then stays queued for ten minutes before Dain is told it
+   * waits a little (the session may be finishing its turn), then stays queued for ten minutes before the user is told it
    * didn't get through.
    */
   private async onReply(req: Request): Promise<Response> {

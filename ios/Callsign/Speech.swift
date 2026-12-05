@@ -3,7 +3,7 @@ import NaturalLanguage
 import Speech
 import SwiftUI
 
-/// Speech to text in the app (not Siri): the iPhone's own recognizer, on-device when it can, in the language Dain
+/// Speech to text in the app (not Siri): the iPhone's own recognizer, on-device when it can, in the language the user
 /// picks (Korean by default). It hears Korean, and it shows what it heard while you speak.
 @MainActor @Observable
 final class SpeechInput {

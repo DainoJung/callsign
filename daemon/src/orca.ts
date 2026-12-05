@@ -1,4 +1,4 @@
-/** Starts new sessions through Orca, so they show up as tabs Dain can open at the desk. */
+/** Starts new sessions through Orca, so they show up as tabs the user can open at the desk. */
 export interface Launcher {
   launch(folder: string, prompt: string): Promise<{ ok: boolean; detail: string }>;
 }

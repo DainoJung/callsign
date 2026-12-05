@@ -2,7 +2,7 @@ import Intents
 import os
 
 /// Each step of a spoken reply, readable in the device log (`idevicesyslog | grep callsign.siri`).
-let siriLog = Logger(subsystem: "dev.dain.callsign", category: "siri")
+let siriLog = Logger(subsystem: "callsign", category: "siri")
 
 /// Siri's "Reply: yes, upload it" after an announcement, or "Send a message to Coffee reel render with Callsign".
 /// The recipient is a task; its handle is the session id the notification carried.

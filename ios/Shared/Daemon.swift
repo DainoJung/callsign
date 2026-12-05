@@ -3,7 +3,7 @@ import Security
 
 /// The App Group the app and its Siri extension share (`CallsignAppGroup` in each Info.plist).
 enum AppGroup {
-    static let id = Bundle.main.object(forInfoDictionaryKey: "CallsignAppGroup") as? String ?? "group.dev.dain.callsign"
+    static let id = Bundle.main.object(forInfoDictionaryKey: "CallsignAppGroup") as? String ?? "group.com.yourname.callsign"
     static let defaults = UserDefaults(suiteName: id) ?? .standard
 }
 
@@ -105,7 +105,7 @@ struct TaskSession: Codable, Identifiable, Sendable, Hashable {
     let updatedAt: Double
     let listening: Bool
 
-    /// Waiting for Dain: a question it's listening for an answer to, or a permission prompt.
+    /// Waiting for the user: a question it's listening for an answer to, or a permission prompt.
     var needsYou: Bool { state == "needs_permission" || (state == "waiting" && listening) }
     var isWorking: Bool { state == "working" }
 }

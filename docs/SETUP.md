@@ -1,12 +1,12 @@
 # Setting up Callsign
 
-Two halves: the daemon on the Mac mini (ready) and the iPhone app (built with Xcode). Steps marked **by hand** need you
+Two halves: the daemon on the Mac that runs your Claude Code sessions and the iPhone app (built with Xcode). Steps marked **by hand** need you
 at a screen; the rest are commands.
 
-## 1. The daemon on the Mac mini
+## 1. The daemon on the Mac
 
 ```bash
-cd ~/Desktop/callsign
+cd ~/callsign
 bun install
 bun run test                # offline, about 2 s
 bun run service:install     # bundles the daemon into ~/.callsign/daemon.js and runs it now and at every login
@@ -21,13 +21,13 @@ First start writes `~/.callsign/config.json`. Edit it to add your projects and, 
   "port": 7717,
   "deviceSecret": "(generated, leave it)",
   "language": "en",
-  "projects": { "omni": "/Users/dain/Desktop/omni" },
-  "defaultProject": "omni",
+  "projects": { "myapp": "/Users/me/myapp" },
+  "defaultProject": "myapp",
   "replyWaitSeconds": 20,
   "apns": {
     "teamId": "ABCDE12345",
     "keyId": "KEY1234567",
-    "keyPath": "/Users/dain/.callsign/AuthKey_KEY1234567.p8",
+    "keyPath": "/Users/me/.callsign/AuthKey_KEY1234567.p8",
     "bundleId": "com.yourname.callsign",
     "env": "sandbox"
   }
@@ -66,7 +66,7 @@ out again.
    ```bash
    sudo xcode-select -s /Applications/Xcode.app
    brew install xcodegen
-   cd ~/Desktop/callsign/ios
+   cd ~/callsign/ios
    cp Local.xcconfig.example Local.xcconfig   # put in your Team ID and bundle id
    xcodegen
    open Callsign.xcodeproj
@@ -90,6 +90,8 @@ out again.
 
 ## 5. Phase 0 checks (PLAN.md §11)
 
+What each check proved, or didn't, is in the README.
+
 | # | Do | Expect |
 |---|---|---|
 | V1 | Phone locked, AirPods in: `bun run push:test` (and `bun run push:test -- --ko`) | AirPods read "Coffee reel render: The coffee reel render you asked for is done…" |
@@ -99,5 +101,3 @@ out again.
 | V5 | Away on; in a Claude Code session in an **Orca chat**, ask anything; reply from the app's Tasks screen | The session wakes and carries on with your reply |
 | V6 | Same as V5 on cellular, phone locked, answering by voice | The whole round trip, no touch |
 
-Installed on the Mac mini on 2026-11-14: the daemon (launchd) and the hooks. Already checked there: a Stop hook run with `asyncRewake` wakes an idle Claude Code session
-(terminal) with the reply, which is how spoken replies get in. Still to check: the same inside an Orca chat (V5).

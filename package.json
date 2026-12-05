@@ -1,5 +1,8 @@
 {
   "name": "callsign",
+  "description": "Your Claude Code sessions, on the radio: announced on AirPods, answered by voice.",
+  "license": "MIT",
+  "repository": "github:DainoJung/callsign",
   "private": true,
   "type": "module",
   "scripts": {

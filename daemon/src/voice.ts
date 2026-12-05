@@ -45,7 +45,7 @@ export function fallbackVoice(message: string): string {
   return clip(text.trim() || clean, MAX_VOICE_CHARS);
 }
 
-/** A task name seeded from Dain's own words when an instruction is given by voice. */
+/** A task name seeded from the user's own words when an instruction is given by voice. */
 /** Words a spoken task name shouldn't end on ("Render the coffee reel in", "Check two. Do"). */
 const DANGLING = new Set(["a", "an", "the", "in", "on", "at", "to", "of", "for", "with", "and", "or", "but", "do", "please", "my", "your"]);
 

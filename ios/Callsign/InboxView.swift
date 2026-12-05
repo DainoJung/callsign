@@ -10,7 +10,7 @@ struct InboxView: View {
         var id: String { rawValue }
     }
 
-    /// The newest question or permission event of each task that's still waiting for Dain.
+    /// The newest question or permission event of each task that's still waiting for the user.
     private var actions: [InboxEvent] {
         let waiting = Set(model.needsYou.map(\.id))
         var seen = Set<String>()

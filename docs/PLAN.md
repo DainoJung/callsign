@@ -27,10 +27,8 @@ Every step from 1 to 9 happens without touching the phone. If a step needs the s
 step.
 
 - **Tagline:** Your agents, on the radio.
-- **Status:** The daemon is built and tested (2026-11-14). The iPhone app is written but not built yet (needs Xcode).
-  Next: build the app and run the Phase 0 checks on the iPhone (SETUP.md).
-- **Scope now:** A personal tool for one person. It may be open-sourced later (MIT), so keep it clean, but don't build
-  for strangers yet.
+- **Status:** Archived. This is the design as written in November 2026; how far it got is in the README.
+- **Scope:** A personal tool for one person, not built for strangers.
 
 Revision history: this replaces the first draft, "VoxAgent". Push-to-talk is gone, the core loop is now
 *announce → spoken reply*, and the transport and session layer is cut down to Tailscale plus Orca.
@@ -44,7 +42,7 @@ Revision history: this replaces the first draft, "VoxAgent". Push-to-talk is gon
 | Home | A Mac mini, always on, running Claude Code sessions inside **Orca** (worktrees and terminals) |
 | Out | An **iPhone Air** (iPhone 17 generation, iOS 26, with the Action Button) and **AirPods** |
 | Account | An Apple Developer account (already have one), so APNs keys and on-device builds are possible |
-| Work | Mostly planning and "vibe coding". Dain doesn't read diffs; they read the agent's report ("done X, you need to do Y") and answer it |
+| Work | Mostly planning and "vibe coding". The user doesn't read diffs; they read the agent's report ("done X, you need to do Y") and answer it |
 
 ## 2. The problem
 
@@ -81,10 +79,10 @@ Idea borrowed: airpod-responder's rule for *when* to speak (§6).
 
 1. A session in Orca finishes a turn, fails, or asks for permission.
 2. The Mac sends a push to the iPhone as a **communication notification**. The "sender" is the session's
-   **callsign**: the task's short name in Dain's own words, such as *Coffee reel render*, never a code like `Omni-2`.
+   **callsign**: the task's short name in the user's own words, such as *Coffee reel render*, never a code like `Omni-2`.
 3. iOS **Announce Notifications** reads it through the AirPods: *"Coffee reel render: The coffee reel render you
    asked for is done. Only the upload is left. Shall I upload it?"*
-4. Dain says *"Reply: yes, upload it."* Siri hands the text to Callsign through the SiriKit message intent
+4. The user says *"Reply: yes, upload it."* Siri hands the text to Callsign through the SiriKit message intent
    (`INSendMessageIntent`).
 5. Callsign sends it to the Mac mini, which types it into that session's Orca terminal.
 6. The session confirms in its next voice line.
@@ -132,11 +130,11 @@ Voice: 시켜두신 커피 릴스 렌더 작업 끝났어요. 이제 올리는 �
 The voice line has to make sense to someone who has been walking for an hour and forgot what they asked for. So it
 follows this order:
 
-1. **Which task**, in the words Dain used when asking ("the coffee reel render you asked for"). Never a session
+1. **Which task**, in the words the user used when asking ("the coffee reel render you asked for"). Never a session
    number, a branch or a file name.
 2. **What happened** (done, failed, stuck, needs a decision).
 3. **What's left**, if anything.
-4. **The question**, if Dain has to decide. One question at a time, answerable in a few words ("Shall I upload
+4. **The question**, if the user has to decide. One question at a time, answerable in a few words ("Shall I upload
    it?" rather than "Which of these three options…").
 
 Other rules: at most 3 short sentences and about 40 words. Polite and conversational, the way an assistant would say
@@ -144,7 +142,7 @@ it out loud. No paths, code, numbers that only make sense on screen, or markdown
 
 - **`Task:`** is the task's short name. It becomes the announcement's sender (the callsign) and what Siri replies to.
   The session writes it on its first turn and changes it only when the task changes. For instructions given by voice,
-  the daemon seeds it from Dain's own words.
+  the daemon seeds it from the user's own words.
 - Added through an instruction in Claude Code (global `CLAUDE.md` or an output style), so no extra model call and no
   extra cost.
 - The daemon speaks only this line. If a turn has none, a fallback takes the first sentences of the reply. An optional
@@ -157,7 +155,7 @@ Quiet by default. Too many announcements and it gets switched off.
 
 | Event | Spoken? |
 |---|---|
-| Turn finished with a question or a next step for Dain | Yes |
+| Turn finished with a question or a next step for the user | Yes |
 | Task finished (no question) | Yes, short |
 | Failed or stuck | Yes, marked urgent |
 | Permission needed | Yes; for high-risk, "open the app" |
@@ -193,21 +191,21 @@ Choices for a personal tool:
 
 - **Transport: Tailscale.** The daemon listens only on the tailnet. No public endpoint, no relay, no pairing protocol.
   The app holds one device token in the iOS Keychain.
-- **APNs straight from the daemon** with Dain's own key. No push server.
+- **APNs straight from the daemon** with the user's own key. No push server.
 - **Daemon runtime: Bun + TypeScript**, the same stack as Omni.
 
 ## 8. Getting replies into sessions, and starting new ones
 
-**Replies go in through Claude Code's own hooks, not through Orca.** (Changed 2026-11-14: Dain's sessions run as Orca
+**Replies go in through Claude Code's own hooks, not through Orca.** (Changed 2026-11-14: the user's sessions run as Orca
 *chats*, and Orca's CLI can type only into terminals.)
 
 - Callsign's **Stop hook runs with `asyncRewake`**: when a turn ends, it reports the turn, then waits in the
-  background without blocking the session. When Dain's spoken reply arrives, the hook prints it and exits with code 2,
+  background without blocking the session. When the user's spoken reply arrives, the hook prints it and exits with code 2,
   and Claude Code wakes the idle session with it ("The user replied by voice: yes, upload it"). Checked on the Mac mini
   on 2026-11-14 in a terminal session; still to check inside an Orca chat (V5).
 - This works the same in Orca chats, Orca terminals and plain terminals, because it's Claude Code itself.
-- If Dain types at the desk first (`UserPromptSubmit`), the waiting hook steps aside and a spoken reply still queued
-  for that session is dropped. A reply that finds nobody listening waits 10 minutes, then Dain hears that it didn't
+- If the user types at the desk first (`UserPromptSubmit`), the waiting hook steps aside and a spoken reply still queued
+  for that session is dropped. A reply that finds nobody listening waits 10 minutes, then the user hears that it didn't
   get through.
 - The `SessionStart` hook hands each session the voice-line instruction (§5), so nothing has to be added to
   `CLAUDE.md`.
@@ -215,7 +213,7 @@ Choices for a personal tool:
 **New sessions start through Orca**, so they show up as tabs at the desk:
 `orca agent launch --agent claude --worktree path:<project folder> --prompt "<instruction>"`.
 
-A session's callsign is its `Task:` name (§5), not the worktree or a number. A voice instruction seeds it from Dain's
+A session's callsign is its `Task:` name (§5), not the worktree or a number. A voice instruction seeds it from the user's
 own words until the session writes its own.
 
 ## 9. Language
@@ -266,10 +264,10 @@ How to run each one is in SETUP.md §5.
 - Relays, pairing, multi-user, App Store release.
 - Other agent runtimes (Codex and others) and an always-listening mic.
 
-**MVP is done when:** the round trip at the top of this plan works, phone locked, on cellular. Dain gives an
+**MVP is done when:** the round trip at the top of this plan works, phone locked, on cellular. The user gives an
 instruction by voice while out and hears it acknowledged. The Mac mini at home does the work, and the AirPods say
-which task finished and what's left. Dain answers by voice and the same session carries on. No touch on the phone at
-any point. Then Dain uses it on real work for a week.
+which task finished and what's left. The user answers by voice and the same session carries on. No touch on the phone at
+any point. Then the user uses it on real work for a week.
 
 ## 13. Roadmap
 
@@ -288,7 +286,7 @@ any point. Then Dain uses it on real work for a week.
 |---|---|
 | Siri won't reply to a third-party app's announced notification on iOS 26 (sources are partly from 2019) | V2 tests it first; fallback phrasing through App Shortcuts |
 | Korean Siri handles free text poorly | English default; Korean as an option |
-| Too many announcements and Dain turns it off | Quiet-by-default policy, merging, a one-line voice format |
+| Too many announcements and the user turns it off | Quiet-by-default policy, merging, a one-line voice format |
 | A misheard reply goes to an agent | Siri reads the reply back before sending (leave "Reply without confirmation" off); high-risk never by voice |
 | Orca's terminal handles or CLI change | Keep all Orca calls in one module; V5 is the regression test |
 | The Mac mini is offline | The app shows the daemon's last heartbeat; a UPS if it matters |

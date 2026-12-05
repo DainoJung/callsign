@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { isTailnet, PUSH_TEST_SESSION } from "../src/app";
 import { makeApp, TOKEN } from "./helpers";
 
-const stop = (session: string, message: string, cwd = "/Users/dain/Desktop/omni") => ({
+const stop = (session: string, message: string, cwd = "/Users/me/omni") => ({
   hook_event_name: "Stop", session_id: session, cwd, last_assistant_message: message,
 });
 
@@ -19,9 +19,9 @@ describe("hooks", () => {
   });
 
   test("away, SessionStart gives the session the voice-line instruction and records it", async () => {
-    const { hook, store } = makeApp({ projects: { omni: "/Users/dain/Desktop/omni" } });
+    const { hook, store } = makeApp({ projects: { omni: "/Users/me/omni" } });
     store.away = true;
-    const res = await hook({ hook_event_name: "SessionStart", session_id: "s1", cwd: "/Users/dain/Desktop/omni/apps" }, { "x-orca-tab": "tab1" });
+    const res = await hook({ hook_event_name: "SessionStart", session_id: "s1", cwd: "/Users/me/omni/apps" }, { "x-orca-tab": "tab1" });
     const out = await res.json();
     expect(out.hookSpecificOutput.hookEventName).toBe("SessionStart");
     expect(out.hookSpecificOutput.additionalContext).toContain("Voice:");
@@ -177,7 +177,7 @@ describe("spoken replies", () => {
     expect((await r.json()).error).toContain("Nothing has been read");
   });
 
-  test("with nobody listening the reply is queued, then Dain hears it didn't get through", async () => {
+  test("with nobody listening the reply is queued, then the user hears it didn't get through", async () => {
     const { hook, api, store, pusher } = makeApp({}, { lostReplyAfterMs: 50 });
     store.addDevice(TOKEN);
     await hook(stop("s1", "Task: Coffee reel render\nVoice: Upload it?"));
@@ -226,14 +226,14 @@ describe("spoken replies", () => {
 });
 
 describe("new instructions", () => {
-  test("starts a session in the project through Orca, says so, and names the task from Dain's words", async () => {
-    const { api, launcher, hook, store } = makeApp({ projects: { omni: "/Users/dain/Desktop/omni" }, defaultProject: "omni" });
+  test("starts a session in the project through Orca, says so, and names the task from the user's words", async () => {
+    const { api, launcher, hook, store } = makeApp({ projects: { omni: "/Users/me/omni" }, defaultProject: "omni" });
     const r = await api("POST", "/v1/instruct", { text: "render the coffee reel" });
     const body = await r.json();
     expect(r.status).toBe(200);
     expect(body.speech).toBe('Got it. Starting "Render the coffee reel" on the Mac mini.');
-    expect(launcher.calls[0]).toEqual({ folder: "/Users/dain/Desktop/omni", prompt: "render the coffee reel" });
-    await hook({ hook_event_name: "SessionStart", session_id: "new", cwd: "/Users/dain/Desktop/omni" });
+    expect(launcher.calls[0]).toEqual({ folder: "/Users/me/omni", prompt: "render the coffee reel" });
+    await hook({ hook_event_name: "SessionStart", session_id: "new", cwd: "/Users/me/omni" });
     expect(store.getSession("new")!.task).toBe("Render the coffee reel");
   });
 
